@@ -41,6 +41,8 @@ export interface AdventureSave {
   state: AdventureState;
   /** The adventure's puzzle: in progress, or the last one played. Null before the first. */
   game: Game | null;
+  /** Enemy that escaped after the last puzzle, shown until the player travels onward. */
+  escapedEnemy?: string;
   /** Reveals of `game` already played as turns, counting wrong ones but not givens. */
   played: number;
   /** Last open adventure screen; missing in legacy saves. */
@@ -125,6 +127,11 @@ export function command(save: AdventureSave, command: AdventureCommand, at: numb
     save.times ??= save.log.map(() => 0);
     save.log.push(command);
     save.times.push(at);
+    if (command.type === 'travel') delete save.escapedEnemy;
+    if (command.type === 'end-round' && command.outcome === 'completed') {
+      const escape = events.find((event) => event.type === 'encounter-transitioned' && event.to === 'ended' && event.outcome === 'failed');
+      if (escape?.type === 'encounter-transitioned') save.escapedEnemy = escape.encounter;
+    }
   }
   return events;
 }

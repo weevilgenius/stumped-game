@@ -27,6 +27,7 @@ interface SceneControl {
   fixed: boolean;
 }
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const WARNING_COLOR = 0xff8580;
 
 /** Phaser presentation for campaign selection, route, equipment and quiet locations. */
 export class AdventureScene extends Phaser.Scene {
@@ -55,11 +56,12 @@ export class AdventureScene extends Phaser.Scene {
   init(options: AdventureSceneOptions): void {
     this.options = options;
     this.view = newAdventureScreen();
-    const node = options.controller.adventure?.state.campaign?.map.find((node) => node.id === options.controller.adventure?.state.campaign?.node);
+    const save = options.controller.adventure;
+    const campaign = save?.state.campaign;
+    const node = campaign?.map.find((node) => node.id === campaign.node);
     this.view.mapColumn = node?.column ?? 0;
-    if (options.controller.adventure?.state.encounter) this.view.panel = 'here';
-    else if (options.controller.adventure?.state.campaign?.loot.length && !options.controller.adventure.state.encounter) this.view.panel = 'here';
-    else if (options.controller.adventure?.state.campaign?.active && node && ['shop', 'rest', 'event'].includes(node.kind)) this.view.panel = 'here';
+    if (save?.state.encounter || save?.escapedEnemy || campaign?.loot.length) this.view.panel = 'here';
+    else if (campaign?.active && node && ['shop', 'rest', 'event'].includes(node.kind)) this.view.panel = 'here';
     this.dirty = true;
     this.blockedUntil = 0;
     this.viewKey = '';
@@ -188,7 +190,7 @@ export class AdventureScene extends Phaser.Scene {
       controls.push({ ...view, bounds: [x, clipped, width, fixed ? height : Math.min(top + height, this.bottom) - clipped] });
       this.spots[view.name] = { x: x + width / 2, y: clipped + (fixed ? height : Math.min(top + height, this.bottom) - clipped) / 2 };
     }
-    const description = [page.status, ...page.cards.map((card) => `${card.title}. ${card.body}`)].join('\n');
+    const description = [page.status, ...page.cards.map((card) => [`${card.title}.`, card.body, card.warning].filter(Boolean).join(' '))].join('\n');
     this.accessible?.render(page.title, description, controls, page.selectedTab);
   }
 
@@ -222,7 +224,12 @@ export class AdventureScene extends Phaser.Scene {
     const title = this.label(card.title, textX, y + 12, 16, textWidth, theme.cream, false);
     const bodyY = y + 18 + title.height / this.u;
     const body = this.label(card.body, textX, bodyY, 14, textWidth, theme.cream, false);
-    const swatchY = Math.max(bodyY + body.height / this.u, y + 12 + portrait) + 10;
+    let textBottom = bodyY + body.height / this.u;
+    if (card.warning) {
+      const warning = this.label(card.warning, textX, textBottom + 3, 14, textWidth, WARNING_COLOR, false);
+      textBottom += 3 + warning.height / this.u;
+    }
+    const swatchY = Math.max(textBottom, y + 12 + portrait) + 10;
     const actions = card.actions ?? [];
     const perRow = card.gearActions ? 4 : width >= 360 ? 3 : 2;
     const actionTop = swatchY + (card.colors?.length ? 30 : 0);

@@ -32,6 +32,8 @@ export interface AdventureCard {
   title: string;
   /** Explanation or exact values. */
   body: string;
+  /** Warning displayed in red below the body. */
+  warning?: string;
   /** Palette swatches, numbered consistently with the puzzle. */
   colors?: readonly number[];
   /** Card controls. */
@@ -148,7 +150,8 @@ export function adventurePage(controller: AdventureScreenController, view: Adven
     return page;
   }
 
-  const state = controller.adventure?.state;
+  const save = controller.adventure;
+  const state = save?.state;
   if (!state) return { title: 'Adventure', status: 'No run yet.', back: home, tabs: [], selectedTab: '', cards: [], primary: action('new-run', 'Choose a campaign', controller.selectAdventure) };
   const campaign = state.campaign;
   const between = state.phase === 'between';
@@ -249,21 +252,30 @@ export function adventurePage(controller: AdventureScreenController, view: Adven
     const encounter = state.encounter;
     if (encounter) {
       const combatActions: AdventureAction[] = [];
+      let budgetText = '';
+      let warning: string | undefined;
       if (encounter.type === 'enemy' && encounter.phase === 'active') {
-        const fightLabel = (campaign?.encounterRounds ?? 0) > 0 ? 'Continue Fight' : 'Fight';
+        const rounds = campaign?.encounterRounds ?? 0;
+        const fightLabel = rounds > 0 ? 'Continue Fight' : 'Fight';
         combatActions.push(action('play', between ? fightLabel : 'Resume puzzle', () => { void controller.playAdventure(); }),
           action('flee', `Flee · take ${encounter.def.intents[encounter.intent].damage} damage`, () => send({ type: 'flee' }), !between || !!encounter.def.budget?.boss));
         page.primary = undefined;
-      }
-      if (encounter.type === 'enemy' && encounter.phase === 'active') {
+        const budget = encounter.def.budget;
+        if (budget?.fleeAfter) {
+          if (rounds + 1 >= budget.fleeAfter) warning = 'Final puzzle. This enemy escapes without loot if it survives.';
+          else budgetText = `\nEscapes after ${budget.fleeAfter} puzzles.`;
+        } else if (budget?.enrage) {
+          if (rounds > 0) warning = `Enraged. +${budget.enrage * rounds} damage per hit.`;
+          else budgetText = `\nEnrages by ${budget.enrage} damage per extra puzzle.`;
+        }
         if (encounter.def.resists?.length) page.cards.push({ id: 'resists', title: 'Resists', colors: encounter.def.resists, body: 'Attacks with these colors deal half damage.' });
         if (encounter.def.smothers?.length) page.cards.push({ id: 'smothers', title: 'Smothers', colors: encounter.def.smothers, body: 'These colors do nothing while it lives: no attack, block, or healing.' });
       }
       page.cards.push({ id: 'encounter', title: name(encounter.def.id), colors: encounter.def.scavenge.flatMap((rule) => rule.colors),
         body: node?.kind === 'forage' ? 'A single puzzle of harvest. Every color becomes supplies, and readied forage gear adds its yield. Other gear stays idle and earns no experience.'
           : encounter.phase === 'scavenge' ? 'Harvesting. Readied gear takes matching colors as experience; forage gear still forages, and healing gear heals unless you are at full health. Unready gear to collect harvest colors as supplies.'
-            : encounter.type === 'enemy' ? `${Math.max(0, encounter.health)}/${encounter.def.health} health\nNext hit: ${encounter.def.intents[encounter.intent].damage} in ${encounter.countdown} reveals. Your pulse lands first.\n${encounter.def.budget?.fleeAfter ? `Escapes after ${encounter.def.budget.fleeAfter} puzzles.` : `Enrages by ${encounter.def.budget?.enrage ?? 0} damage per extra puzzle.`}` : 'A single puzzle of harvest. Every color becomes supplies.',
-        actions: combatActions,
+            : encounter.type === 'enemy' ? `${Math.max(0, encounter.health)}/${encounter.def.health} health\nNext hit: ${encounter.def.intents[encounter.intent].damage} in ${encounter.countdown} reveals. Your pulse lands first.${budgetText}` : 'A single puzzle of harvest. Every color becomes supplies.',
+        warning, actions: combatActions,
       });
     }
     if (campaign?.loot.length) page.cards.push({ id: 'loot-heading', title: 'Loot here', body: 'Take what you need before moving on. Inspect gear to compare it; replaced and dropped gear stays here.' }, ...offerCards(campaign.loot, false));
@@ -286,7 +298,12 @@ export function adventurePage(controller: AdventureScreenController, view: Adven
     } else if (campaign && node?.kind === 'event' && view.outcome?.node === node.id) {
       page.cards.unshift({ id: 'event-outcome', title: name(eventAt(state)?.id ?? 'event'), body: view.outcome.text });
     }
-    if (!encounter && (!campaign?.active || !node)) page.cards.push({ id: 'move-on', title: 'Ready to move on', body: 'Choose a connected route. Moving on leaves unclaimed loot behind.', actions: [action('route-tab', 'Open map', () => navigate('map'))] });
+    if (!encounter && (!campaign?.active || !node)) {
+      const escaped = save.escapedEnemy;
+      page.cards.push({ id: 'move-on', title: escaped ? `${name(escaped)} escaped` : 'Ready to move on',
+        body: escaped ? 'No loot was dropped. Choose a connected route to continue.' : 'Choose a connected route. Moving on leaves unclaimed loot behind.',
+        actions: [action('route-tab', 'Open map', () => navigate('map'))] });
+    }
   }
   return page;
 }

@@ -180,6 +180,49 @@ test('loot and forward travel follow an actual fight, with new preparation scree
   expect((await readSave(page)).state.campaign!.loot).toHaveLength(0);
 });
 
+for (const behavior of ['escape', 'enrage'] as const) {
+  test(`enemy ${behavior} changes the warning after each combat puzzle`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await enable(page);
+    const start = startRun(STARTERS[0]); start.campaign = createCampaign(7);
+    const state = step(start, { type: 'travel', node: '0-0' }).state;
+    const enemy = state.encounter;
+    if (enemy?.type !== 'enemy') throw new Error('Expected a fight');
+    Object.assign(enemy, { health: 1000, countdown: 20, def: { ...enemy.def, health: 1000,
+      intents: [{ delay: 20, damage: 2 }], resists: [], smothers: [], budget: behavior === 'escape' ? { fleeAfter: 2 } : { enrage: 6 },
+    } });
+    const save: AdventureSave = { version: 2, loadout: STARTERS[0], start, state, log: [], game: null, played: 0, open: true, view: 'campaign' };
+    await page.evaluate((value) => localStorage.setItem('stumped-main.adventure', JSON.stringify(value)), save);
+    await page.reload();
+    const preparation = page.locator('.accessible-adventure');
+    await expect(preparation).toContainText(behavior === 'escape' ? 'Escapes after 2 puzzles.' : 'Enrages by 6 damage per extra puzzle.');
+    for (let puzzle = 0; puzzle < 2; puzzle++) {
+      await activate(page, page.locator('.accessible-adventure [data-action="play"]'));
+      const grid = page.getByRole('gridcell');
+      await expect(grid).toHaveCount(81);
+      const cells = await page.evaluate(() => (window as unknown as { stumped: { model: Game } }).stumped.model.puzzle.solution);
+      for (const cell of cells) { await grid.nth(cell).focus(); await page.keyboard.press('Enter'); }
+      if (behavior === 'escape' && puzzle === 1) break;
+      const warning = behavior === 'escape' ? 'Final puzzle. This enemy escapes without loot if it survives.'
+        : `Enraged. +${(puzzle + 1) * 6} damage per hit.`;
+      await expect(preparation).toContainText(warning, { timeout: 20_000 });
+      expect(await page.evaluate((value) => {
+        const { children } = (window as unknown as { adventureScene: { children: { list: { text?: string; style?: { color: string } }[] } } }).adventureScene;
+        return children.list.find((object) => object.text === value)?.style?.color;
+      }, warning)).toBe('#ff8580');
+    }
+    if (behavior === 'escape') {
+      const outcome = 'escaped. No loot was dropped.';
+      await expect(preparation).toContainText(outcome, { timeout: 20_000 });
+      await page.reload();
+      await expect(preparation).toContainText(outcome);
+      await activate(page, 'Open map');
+      await activate(page, preparation.locator('[data-action^="travel-"]:enabled').first());
+      expect((await readSave(page)).escapedEnemy).toBeUndefined();
+    }
+  });
+}
+
 test('finishing postcombat scavenging opens loot and keeps the next puzzle playable without reloading', async ({ page }) => {
   await enable(page);
   const start = startRun(STARTERS[0]); start.campaign = createCampaign(7);
