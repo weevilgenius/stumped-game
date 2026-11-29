@@ -189,20 +189,25 @@ for (const behavior of ['escape', 'enrage'] as const) {
     const enemy = state.encounter;
     if (enemy?.type !== 'enemy') throw new Error('Expected a fight');
     Object.assign(enemy, { health: 1000, countdown: 20, def: { ...enemy.def, health: 1000,
-      intents: [{ delay: 20, damage: 2 }], resists: [], smothers: [], budget: behavior === 'escape' ? { fleeAfter: 2 } : { enrage: 6 },
+      intents: [{ delay: 20, damage: 2 }], resists: [], smothers: [], budget: behavior === 'escape' ? { fleeAfter: 3 } : { enrage: 6 },
     } });
     const save: AdventureSave = { version: 2, loadout: STARTERS[0], start, state, log: [], game: null, played: 0, open: true, view: 'campaign' };
     await page.evaluate((value) => localStorage.setItem('stumped-main.adventure', JSON.stringify(value)), save);
     await page.reload();
     const preparation = page.locator('.accessible-adventure');
-    await expect(preparation).toContainText(behavior === 'escape' ? 'Escapes after 2 puzzles.' : 'Enrages by 6 damage per extra puzzle.');
-    for (let puzzle = 0; puzzle < 2; puzzle++) {
+    await expect(preparation).toContainText(behavior === 'escape' ? 'Escapes after 3 puzzles.' : 'Enrages by 6 damage per extra puzzle.');
+    const puzzles = behavior === 'escape' ? 3 : 2;
+    for (let puzzle = 0; puzzle < puzzles; puzzle++) {
       await activate(page, page.locator('.accessible-adventure [data-action="play"]'));
       const grid = page.getByRole('gridcell');
       await expect(grid).toHaveCount(81);
       const cells = await page.evaluate(() => (window as unknown as { stumped: { model: Game } }).stumped.model.puzzle.solution);
       for (const cell of cells) { await grid.nth(cell).focus(); await page.keyboard.press('Enter'); }
-      if (behavior === 'escape' && puzzle === 1) break;
+      if (behavior === 'escape' && puzzle === 0) {
+        await expect(preparation).toContainText('Escapes after 2 puzzles.', { timeout: 20_000 });
+        continue;
+      }
+      if (behavior === 'escape' && puzzle === 2) break;
       const warning = behavior === 'escape' ? 'Final puzzle. This enemy escapes without loot if it survives.'
         : `Enraged. +${(puzzle + 1) * 6} damage per hit.`;
       await expect(preparation).toContainText(warning, { timeout: 20_000 });
