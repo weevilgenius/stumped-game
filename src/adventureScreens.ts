@@ -262,8 +262,9 @@ export function adventurePage(controller: AdventureScreenController, view: Adven
         page.primary = undefined;
         const budget = encounter.def.budget;
         if (budget?.fleeAfter) {
-          if (rounds + 1 >= budget.fleeAfter) warning = 'Final puzzle. This enemy escapes without loot if it survives.';
-          else budgetText = `\nEscapes after ${budget.fleeAfter} puzzles.`;
+          const remaining = budget.fleeAfter - rounds;
+          if (remaining <= 1) warning = 'Final puzzle. This enemy escapes without loot if it survives.';
+          else budgetText = `\nEscapes after ${remaining} puzzles.`;
         } else if (budget?.enrage) {
           if (rounds > 0) warning = `Enraged. +${budget.enrage * rounds} damage per hit.`;
           else budgetText = `\nEnrages by ${budget.enrage} damage per extra puzzle.`;
