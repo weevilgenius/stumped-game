@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.21.1
+- Adventure mode warns before an enemy's last puzzle, reports when it escapes, and shows the current damage bonus for enraged enemies.
+
 ## 0.21.0
 - In adventure puzzles, a collected color swirls up from the board into the equipment that uses it (or to the traveler when harvested) before its attack, block, or heal plays.
 

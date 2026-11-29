@@ -64,6 +64,8 @@ export interface Adventure {
   readonly state: Readonly<AdventureState>;
   /** Its puzzle: in progress, or the last one played. Null before the first. */
   readonly game: Game | null;
+  /** Enemy that escaped after the last puzzle, if the player is still at that location. */
+  readonly escapedEnemy?: string;
 }
 
 /** The application state and the actions that change it. */
