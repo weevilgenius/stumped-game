@@ -4,6 +4,7 @@ permissions:
 autoDedupe: true
 saveTypes: true
 lockfile:
+  format: v13
   includeResolutionSettings: true
 skills:
   dirs:
