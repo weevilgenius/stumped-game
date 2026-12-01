@@ -166,7 +166,37 @@ no committed baseline images. For visual checks, use `pnpm screenshot` above.
 
 ## Phaser 4 agent skills
 
-Use the bundled guides in `node_modules/phaser/skills/` for Phaser work:
+Use the bundled skills for Phaser work:
+- actions-and-utilities
+- animations
+- audio-and-sound
+- cameras
+- curves-and-paths
+- data-manager
+- events-system
+- filters-and-postfx
+- game-object-components
+- game-setup-and-config
+- geometry-and-math
+- graphics-and-shapes
+- groups-and-containers
+- input-keyboard-mouse-touch
+- loading-assets
+- particles
+- physics-arcade
+- physics-matter
+- render-textures
+- scale-and-responsive
+- scenes
+- sprites-and-images
+- text-and-bitmaptext
+- tilemaps
+- time-and-timers
+- tweens
+- v3-to-v4-migration
+- v4-new-features
+
+If they are not available in your environment, you can load them from `node_modules/phaser/skills/`:
 
 - Read the relevant `SKILL.md` below before implementing or debugging a subsystem.
   Follow its related-skill links and read `references/REFERENCE.md` where present
