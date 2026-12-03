@@ -36,7 +36,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-unused-imports": "^4.4.1",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "jiti": "^2.7.0",
     "rollup-plugin-visualizer": "^7.3.0",
