@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.21.2
+- X's placed in What if? mode now sit in the center of their squares.
+
 ## 0.21.1
 - Adventure mode shows how many puzzles remain before an enemy escapes, reports when it gets away, and shows the current damage bonus for enraged enemies.
 
