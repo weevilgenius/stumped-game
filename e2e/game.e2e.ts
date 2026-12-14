@@ -775,7 +775,7 @@ test('the Puerto Vallarta theme is saved on its own and dresses the puzzle', asy
   await page.getByRole('button', { name: 'Settings' }).click();
   const settings = page.locator('#settings');
   await expect(settings.getByLabel('Theme')).toHaveValue('woods');
-  await settings.getByLabel('Theme').selectOption('Puerto Vallarta');
+  await settings.getByLabel('Theme').selectOption('Vallarta');
   await expect(settings.getByRole('combobox', { name: 'Piña colada mode' })).toBeVisible();
   await settings.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'vallarta');
