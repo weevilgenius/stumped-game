@@ -122,6 +122,11 @@ no committed baseline images. For visual checks, use `pnpm screenshot` above.
   puzzle scene is exposed as `window.stumped` so tests can find squares and
   buttons on the canvas.
 - Interactive UI mode: `pnpm test:e2e:ui`
+- On some machines the longer flows (adventure, fullscreen) can time out under
+  the default parallelism. Before treating a timeout as a real failure, rerun
+  just the failing tests with one worker:
+  `pnpm exec playwright test e2e/adventure.e2e.ts:66 --workers=1`. A test that
+  also fails alone is a real problem; one that passes alone was starved for CPU.
 
 ## Coding Conventions
 
