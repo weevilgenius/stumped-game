@@ -817,10 +817,9 @@ class PuzzleScene extends Phaser.Scene {
 
   private drawMark(cell: number, kind: string, animate: boolean): Phaser.GameObjects.Image {
     const { x, y } = this.center(cell);
-    // Hypothesis X's are small and sit in the upper right, so they differ by more than color.
-    const corner = kind === 'hypoX' ? this.cellSize * 0.24 : 0;
+    // Hypothesis X's are small, so they differ by more than color.
     const scale = kind === 'hypoX' ? 0.5 : 1;
-    const sprite = this.add.image(x + corner, y - corner, kind === 'hypoX' ? 'light' : kind)
+    const sprite = this.add.image(x, y, kind === 'hypoX' ? 'light' : kind)
       .setScale(scale)
       .setDepth(kind === 'x' || kind === 'hypoX' ? 1 : 2);
     if (animate) {
