@@ -266,11 +266,16 @@ If they are not available in your environment, you can load them from `node_modu
 
 When you create commits, attribute the work to the agent that produced it rather than the human operator.
 
-- Set the commit author to the agent identity (for example `Codex <codex@openai.com>`, `Claude <noreply@anthropic.com>`, or the equivalent for the agent in use).
-- Prefer `git commit --author="Agent Name <agent@example.com>"` (or the equivalent environment variables) so the Author field is the agent.
-- Append a GitHub-recognized trailer to the commit message: `Co-authored-by: Agent Name <agent@example.com>`
-- Leave the committer identity as the existing human/system identity unless explicitly told otherwise.
-- Do not use placeholder addresses such as `codex@example.com` or other unclaimed domains.
+| Agent       | Identity                               |
+|-------------|----------------------------------------|
+| Antigravity | `Antigravity <antigravity@google.com>` |
+| Codex       | `Codex <codex@openai.com>`             |
+| Claude      | `Claude <noreply@anthropic.com>`       |
+| Grok        | `Grok <grok@x.ai>`                     |
+
+1. Commit with `git commit --author="{identity}"` (or the equivalent environment variables) so the Author field is the agent.
+2. End the commit message with exactly one `Co-authored-by:` trailer, as a final paragraph after a blank line: `Co-authored-by: {identity}`. Replace any automatically generated co-author attribution rather than adding a duplicate.
+3. Leave the committer as the existing human/system git identity unless explicitly told otherwise.
 
 ## Pull request attribution
 
